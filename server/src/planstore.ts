@@ -20,25 +20,27 @@ export interface Deal {
   since: number
   /** What the period they're in cost them. */
   worth: number
-  /** Paystack only charges a card again for the address that first paid with it. */
+  /** The address Flutterwave ties their subscription to. */
   email: string
-  /** What lets us charge their card. Never shown to anyone. */
-  card: string
+  /** The Flutterwave payment plan that renews it. */
+  paymentPlan: string
+  /** Flutterwave's id for the charge that started it. */
+  first: string
   /** The last payment that counted towards this. */
   last: string
-  /** How many times the next payment has failed. */
-  tries: number
+  /** Flutterwave won't charge them again. */
+  stopped: boolean
 }
 
 /** Time a handler has on a plan, paid for or given to them. */
 export interface Subscription {
-  /** For one that's paid for, the same as the payment that started it. */
+  /** For one that's paid for, the same as the payment that started it, which its renewals carry too. */
   id: string
   handler: string
   plan: string
   from: 'paid' | 'given'
   cycles: number
-  /** Paystack's code for the person paying. */
+  /** Flutterwave's code for the person paying. */
   customer: string
   /** When what they've paid for ends. */
   ends: number
@@ -52,13 +54,13 @@ export interface Subscription {
   closed: boolean
   /** When it last changed, so that older news is ignored. */
   at: number
-  /** When to ask for money next. */
+  /** When to look at it next. */
   next: number | null
   /** Empty for a gift. */
   deal: Deal | null
 }
 
-/** 'card' pays for the next period with a new card, which is used from then on. 'shop' buys something for a character. */
+/** 'switch' and 'card' replace a subscription, with another plan or another card. 'shop' buys something for a character. */
 export type PaymentKind = 'start' | 'renewal' | 'card' | 'switch' | 'shop'
 
 /** What a payment in the shop is for. */
@@ -71,10 +73,10 @@ export interface Order {
 }
 
 export interface Payment extends Money {
-  /** What Paystack calls its reference. */
+  /** What Flutterwave calls its `tx_ref`. A renewal has Flutterwave's own id after that. */
   id: string
   kind: PaymentKind
-  /** What it adds to, or empty for a new one. */
+  /** What it renews or replaces, or empty for a new one. */
   subscription: string
   handler: string
   /** Empty for something from the shop. */
@@ -90,6 +92,12 @@ export interface Payment extends Money {
   priceCurrency: string
   state: PaymentState
   at: number
+  /** Where the receipt goes. */
+  email: string
+  /** Flutterwave's own reference once it's paid, or empty. */
+  receipt: string
+  /** The Flutterwave payment plan it puts them on, or empty. */
+  paymentPlan: string
   order?: Order | null
 }
 
@@ -106,20 +114,23 @@ export interface PlanStore {
   running(handlers: string[], now: number): Promise<Subscription[]>
   subscription(id: string): Promise<Subscription | null>
   /** The one this handler is paying for, even if a payment is late. */
-  paying(handler: string): Promise<Subscription | null>
+  paying(handler: string, now: number): Promise<Subscription | null>
   /** Saves a subscription, unless something newer is already saved. */
   keep(subscription: Subscription): Promise<void>
   /** Takes subscriptions that are due, and puts them off until `next` so nobody else takes them too. */
   claim(now: number, next: number, limit: number): Promise<Pick<Subscription, 'id' | 'handler'>[]>
+  /** The Flutterwave payment plan for a price, if there's one yet. */
+  paymentPlan(price: string): Promise<string | null>
+  keepPaymentPlan(price: string, id: string): Promise<void>
   /** Ends whatever this handler was given. */
   endGifts(handler: string, now: number): Promise<void>
   payment(id: string): Promise<Payment | null>
-  /** Adds a payment, or changes the state and amount of one that's there. A refund is never undone. */
+  /** Adds a payment, or changes the state, amount and receipt of one that's there. A refund is never undone. */
   pay(payment: Payment): Promise<void>
-  /** A charge to a saved card for this subscription that hasn't been settled. */
-  unsettled(subscription: string): Promise<Payment | null>
   /** Payments that were started between two times and never settled, newest first. */
   unfinished(from: number, to: number, limit: number): Promise<Pick<Payment, 'id'>[]>
+  /** The paid ones among these, by Flutterwave's own references. */
+  paidWith(receipts: string[]): Promise<Payment[]>
   /** Paid orders from the shop that may still be on their way, oldest first. */
   undelivered(limit: number): Promise<Payment[]>
   /** Remembers that an order has arrived. */
@@ -152,6 +163,8 @@ export interface SavedPlans {
   plans: Plan[]
   subscriptions: Subscription[]
   payments: Payment[]
+  /** Flutterwave's payment plans, by price. */
+  paymentPlans?: Record<string, string>
 }
 
 /** For trying the game on your own computer. */
@@ -213,8 +226,10 @@ export class FilePlans implements PlanStore {
     return this.saved.subscriptions.find((s) => s.id === id) ?? null
   }
 
-  async paying(handler: string) {
-    const all = this.saved.subscriptions.filter((s) => s.handler === handler && s.from === 'paid' && !s.closed)
+  async paying(handler: string, now: number) {
+    const all = this.saved.subscriptions.filter(
+      (s) => s.handler === handler && s.from === 'paid' && !s.closed && s.until > now,
+    )
 
     return all.sort(later)[0] ?? null
   }
@@ -239,6 +254,15 @@ export class FilePlans implements PlanStore {
     return due
   }
 
+  async paymentPlan(price: string) {
+    return this.saved.paymentPlans?.[price] ?? null
+  }
+
+  async keepPaymentPlan(price: string, id: string) {
+    this.saved.paymentPlans = { ...this.saved.paymentPlans, [price]: id }
+    await this.write()
+  }
+
   async endGifts(handler: string, now: number) {
     for (const s of this.saved.subscriptions)
       if (s.handler === handler && s.from === 'given' && s.until > now) Object.assign(s, { until: now, closed: true })
@@ -255,17 +279,9 @@ export class FilePlans implements PlanStore {
 
     if (!old) this.saved.payments.push({ ...payment })
     else if (old.state !== 'refunded')
-      Object.assign(old, { state: payment.state, amount: payment.amount, currency: payment.currency, at: payment.at })
+      Object.assign(old, { state: payment.state, amount: payment.amount, currency: payment.currency, at: payment.at, receipt: payment.receipt })
 
     await this.write()
-  }
-
-  async unsettled(subscription: string) {
-    return (
-      this.saved.payments.find(
-        (p) => p.subscription === subscription && p.state === 'started' && p.kind !== 'card',
-      ) ?? null
-    )
   }
 
   async unfinished(from: number, to: number, limit: number) {
@@ -273,6 +289,10 @@ export class FilePlans implements PlanStore {
       .filter((p) => p.state === 'started' && p.at >= from && p.at <= to)
       .sort((a, b) => b.at - a.at)
       .slice(0, limit)
+  }
+
+  async paidWith(receipts: string[]) {
+    return this.saved.payments.filter((p) => p.state === 'paid' && p.receipt && receipts.includes(p.receipt))
   }
 
   async undelivered(limit: number) {
@@ -315,18 +335,19 @@ create table if not exists plans (id text primary key, body jsonb not null);
 create table if not exists handler_subscriptions (id text primary key, handler text not null references handlers (id) on delete cascade, plan text not null references plans (id), origin text not null, cycles int not null, customer text not null, ends bigint not null, ending boolean not null, late bigint, until bigint not null, closed boolean not null, at bigint not null);
 create table if not exists handler_payments (id text primary key, handler text not null references handlers (id) on delete cascade, plan text not null references plans (id), cycles int not null, interval text not null, frequency int not null, price bigint not null, price_currency text not null, state text not null, amount bigint not null, currency text not null, at bigint not null);
 alter table handler_subscriptions add column if not exists next bigint, add column if not exists deal jsonb;
-alter table handler_payments add column if not exists kind text not null default 'start', add column if not exists subscription text not null default '', add column if not exists renews bigint not null default 0, add column if not exists shop_order jsonb, alter column plan drop not null;
+alter table handler_payments add column if not exists kind text not null default 'start', add column if not exists subscription text not null default '', add column if not exists renews bigint not null default 0, add column if not exists shop_order jsonb, add column if not exists email text not null default '', add column if not exists receipt text not null default '', add column if not exists payment_plan text not null default '', alter column plan drop not null;
 create index if not exists handler_payments_undelivered on handler_payments (at) where state = 'paid' and not (shop_order->>'delivered')::boolean;
+create index if not exists handler_payments_by_receipt on handler_payments (receipt) where receipt <> '';
 create index if not exists handler_subscriptions_due on handler_subscriptions (next) where not closed;
 create index if not exists handler_payments_unsettled on handler_payments (at) where state = 'started';
-create index if not exists handler_payments_open on handler_payments (subscription) where state = 'started';
+create table if not exists payment_plans (price text primary key, id text not null);
 create index if not exists handler_subscriptions_by_handler on handler_subscriptions (handler, until);
 create index if not exists handler_subscriptions_by_end on handler_subscriptions (until);
 create index if not exists handler_payments_by_time on handler_payments (at desc, id desc);`
 
 const SUBSCRIPTION =
   'id, handler, plan, origin as "from", cycles, customer, ends::float8 as ends, ending, late::float8 as late, until::float8 as until, closed, at::float8 as at, next::float8 as next, deal'
-const PAYMENT = 'p.id, p.kind, p.subscription, p.renews::float8 as renews, p.handler, coalesce(p.plan, \'\') as plan, p.shop_order as "order", p.cycles, p.interval, p.frequency, p.price::float8 as price, p.price_currency as "priceCurrency", p.state, p.amount::float8 as amount, p.currency, p.at::float8 as at'
+const PAYMENT = 'p.id, p.kind, p.subscription, p.renews::float8 as renews, p.handler, coalesce(p.plan, \'\') as plan, p.shop_order as "order", p.cycles, p.interval, p.frequency, p.price::float8 as price, p.price_currency as "priceCurrency", p.state, p.amount::float8 as amount, p.currency, p.at::float8 as at, p.email, p.receipt, p.payment_plan as "paymentPlan"'
 
 /** Shares the accounts' connections. */
 export class PostgresPlans implements PlanStore {
@@ -390,10 +411,11 @@ export class PostgresPlans implements PlanStore {
     return this.one<Subscription>(`select ${SUBSCRIPTION} from handler_subscriptions where id = $1`, id)
   }
 
-  paying(handler: string) {
+  paying(handler: string, now: number) {
     return this.one<Subscription>(
-      `select ${SUBSCRIPTION} from handler_subscriptions where handler = $1 and origin = 'paid' and not closed order by at desc limit 1`,
+      `select ${SUBSCRIPTION} from handler_subscriptions where handler = $1 and origin = 'paid' and not closed and until > $2 order by at desc limit 1`,
       handler,
+      now,
     )
   }
 
@@ -418,6 +440,17 @@ export class PostgresPlans implements PlanStore {
     return rows
   }
 
+  async paymentPlan(price: string) {
+    return (await this.one<{ id: string }>('select id from payment_plans where price = $1', price))?.id ?? null
+  }
+
+  async keepPaymentPlan(price: string, id: string) {
+    await this.pool.query(
+      'insert into payment_plans (price, id) values ($1, $2) on conflict (price) do update set id = $2',
+      [price, id],
+    )
+  }
+
   async endGifts(handler: string, now: number) {
     await this.pool.query(
       "update handler_subscriptions set until = $2, closed = true where handler = $1 and origin = 'given' and until > $2",
@@ -431,17 +464,10 @@ export class PostgresPlans implements PlanStore {
 
   async pay(p: Payment) {
     await this.pool.query(
-      `insert into handler_payments as old (id, handler, plan, cycles, interval, frequency, price, price_currency, state, amount, currency, at, kind, subscription, renews, shop_order)
-      values ($1, $2, nullif($3, ''), $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
-      on conflict (id) do update set state = $9, amount = $10, currency = $11, at = $12 where old.state <> 'refunded'`,
-      [p.id, p.handler, p.plan, p.cycles, p.interval, p.frequency, p.price, p.priceCurrency, p.state, p.amount, p.currency, p.at, p.kind, p.subscription, p.renews, p.order ?? null],
-    )
-  }
-
-  unsettled(subscription: string) {
-    return this.one<Payment>(
-      `select ${PAYMENT} from handler_payments p where subscription = $1 and state = 'started' and kind <> 'card' limit 1`,
-      subscription,
+      `insert into handler_payments as old (id, handler, plan, cycles, interval, frequency, price, price_currency, state, amount, currency, at, kind, subscription, renews, shop_order, email, receipt, payment_plan)
+      values ($1, $2, nullif($3, ''), $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+      on conflict (id) do update set state = $9, amount = $10, currency = $11, at = $12, receipt = $18 where old.state <> 'refunded'`,
+      [p.id, p.handler, p.plan, p.cycles, p.interval, p.frequency, p.price, p.priceCurrency, p.state, p.amount, p.currency, p.at, p.kind, p.subscription, p.renews, p.order ?? null, p.email, p.receipt, p.paymentPlan],
     )
   }
 
@@ -449,6 +475,15 @@ export class PostgresPlans implements PlanStore {
     const { rows } = await this.pool.query<Pick<Payment, 'id'>>(
       `select id from handler_payments where state = 'started' and at between $1 and $2 order by at desc limit $3`,
       [from, to, limit],
+    )
+
+    return rows
+  }
+
+  async paidWith(receipts: string[]) {
+    const { rows } = await this.pool.query<Payment>(
+      `select ${PAYMENT} from handler_payments p where receipt <> '' and receipt = any($1) and state = 'paid'`,
+      [receipts],
     )
 
     return rows
@@ -490,8 +525,8 @@ export class PostgresPlans implements PlanStore {
     return rows
   }
 
-  private async one<T extends object>(sql: string, id: string) {
-    const { rows } = await this.pool.query<T>(sql, [id])
+  private async one<T extends object>(sql: string, ...values: unknown[]) {
+    const { rows } = await this.pool.query<T>(sql, values)
 
     return rows[0] ?? null
   }

@@ -73,7 +73,7 @@ export class Memberships implements Perks {
 
   /** Puts a handler on a plan without paying. More of the same plan is added to the end. */
   async give(handler: string, plan: Plan, cycles: number) {
-    if (await this.store.paying(handler))
+    if (await this.store.paying(handler, Date.now()))
       throw new Sorry('They’re paying for a plan. It has to end before you can give them another one.')
 
     const now = Date.now()

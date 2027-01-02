@@ -29,8 +29,8 @@ export function OverviewSection({ ask, live, pages }: SectionProps & { pages: Ad
       {checkout !== 'live' && (
         <p className="panel">
           {checkout === 'off'
-            ? 'Nobody can buy a plan yet. Add your Paystack key to the server’s settings to start selling.'
-            : 'Paystack is in test mode, so no real money is taken.'}
+            ? 'Nobody can buy a plan yet. Add your Flutterwave keys to the server’s settings to start selling.'
+            : 'Flutterwave is in test mode, so no real money is taken.'}
         </p>
       )}
       <div className="tiles">
@@ -43,7 +43,7 @@ export function OverviewSection({ ask, live, pages }: SectionProps & { pages: Ad
         <Tile
           name={`Paid in the last ${LATELY_DAYS} days`}
           value={income.map((i) => moneyText(i.amount, i.currency)).join(', ') || 'Nothing yet'}
-          {...(income.length ? { more: 'Before Paystack’s fees' } : {})}
+          {...(income.length ? { more: 'Before Flutterwave’s fees' } : {})}
         />
         <Tile
           name="Characters alive"

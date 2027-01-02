@@ -43,7 +43,7 @@ npx tsx server/src/week.ts 30 --all --seed=7   # 30 days, every event, a differe
 - **It never needs AI to keep going.** If the free allowance runs out, everyone follows simple rules until it's back.
 - **Handsels are never made or lost.** Every payment moves money from one account to another, and the tests check the total. All handsels in this prototype are game-only.
 - **Everyone who plays has their own account.** A handler signs up with an email address and a password, or with Google or Kweela, and one account can use all three. Worlds without email give out recovery codes instead. Each has their own purse of 5,000 handsels, taken from a shared pot while it lasts.
-- **Plans decide how many characters someone can watch over, and how well those characters think.** Admins create the plans, with discounts for paying longer at once, and Paystack takes the payments.
+- **Plans decide how many characters someone can watch over, and how well those characters think.** Admins create the plans, with discounts for paying longer at once, and Flutterwave takes the payments.
 - **Admins get their own area.** It has an overview, handlers, plans, payments and roles. Each role is a set of permissions, and people only see what theirs allows.
 - **What’s on a character’s mind is private.** Only their own handler sees their thoughts, secrets and money, or can whisper to them. `PERSONALITY.MD` is for their handler and that handler’s Fellow Watchers. Everyone else sees what the town sees. The first ten characters have nobody until a handler takes them on.
 - **It’s a game for adults, and you choose how much of that you see.** Nothing is blocked to begin with, though anything about self-harm or abuse waits behind a tap. In Settings, each handler can turn violence, swearing, slurs between tribes, and self-harm and abuse down or off. Everyone lives through the same events, and only the words on your screen change. The word lists are in `shared/src/content.ts`. Show people’s words and memories in the client with `<Told>`, and they follow these choices.
@@ -75,7 +75,7 @@ npx tsx server/src/week.ts 30 --all --seed=7   # 30 days, every event, a differe
 - **The city’s faith is Velona.** Its followers are Velonians, who believe an unseen Watcher looks after every life.
 - **You can buy a character a vehicle.** Open City, then Bikes, cars and boats. The showroom phones to tell them it’s ready, and what they make of that is up to them.
 - **Everyone has a standing in town,** from looked down on to looked up to. Being liked counts most, then work, money, how well someone dresses and what they drive. It moves slowly, and it shapes votes, loans, who gets picked for a job, and first impressions with people who care about status. Children under 13 aren't judged.
-- **There’s a shop.** Open City, then Shop, to buy a character a set of clothes or furniture in colours the market doesn’t have. It’s paid for with real money through Paystack, and a delivery turns up at their door. The sets do no more for anyone than the same things from the market, and characters can’t sell them.
+- **There’s a shop.** Open City, then Shop, to buy a character a set of clothes or furniture in colours the market doesn’t have. It’s paid for with real money through Flutterwave, and a delivery turns up at their door. The sets do no more for anyone than the same things from the market, and characters can’t sell them.
 
 ## Checks
 

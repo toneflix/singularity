@@ -69,13 +69,13 @@ export type FromClient =
   | { t: 'buy'; plan: string; cycles: number; email: string }
   /** Starts paying for something from the shop, for one of their characters. */
   | { t: 'order'; bundle: string; person: string; email: string }
-  /** Moves someone who's already paying to another plan, or only says what it would cost. */
+  /** Starts moving someone who's already paying to another plan, or only says what it would cost. */
   | { t: 'switch'; plan: string; cycles: number; sure: boolean }
   /** Cancels a plan at the end of what's been paid for, or carries on with it after all. */
   | { t: 'renew'; on: boolean }
-  /** Pays for the next period with another card, and uses that one from then on. */
+  /** Starts their plan again on another card. */
   | { t: 'card' }
-  /** Says that a checkout went through, so that the server asks Paystack about it. */
+  /** Says that a checkout went through, so that the server asks Flutterwave about it. */
   | { t: 'paid'; reference: string }
   | { t: 'admin'; ask: AdminAsk }
 

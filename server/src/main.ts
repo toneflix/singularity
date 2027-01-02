@@ -107,7 +107,7 @@ class Host {
   }
 
   private describe() {
-    const { databaseUrl, dataDir, full, mail, paystack, speed } = this.cfg
+    const { databaseUrl, dataDir, flutterwave, full, mail, speed } = this.cfg
 
     if (!databaseUrl) console.log(`No DATABASE_URL, so the world is saved in the "${dataDir}" folder.`)
     console.log(
@@ -117,8 +117,12 @@ class Host {
     )
     console.log(mail ? `Emails go through ${mail.provider}.` : 'Email is off, so people get recovery codes instead.')
     console.log(
-      paystack ? `Paystack takes ${paystack.sandbox ? 'test payments only' : 'real payments'}.` : 'Payments are off.',
+      flutterwave
+        ? `Flutterwave takes ${flutterwave.sandbox ? 'test payments only' : 'real payments'}.`
+        : 'Payments are off.',
     )
+    if (flutterwave && !flutterwave.webhookHash)
+      console.log('FLUTTERWAVE_WEBHOOK_HASH is empty, so messages from Flutterwave are refused.')
     console.log(speed ? `The world runs at ${speed} times normal speed.` : 'The world is paused.')
   }
 

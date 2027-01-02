@@ -220,7 +220,7 @@ export class Plans {
     return bulk.sort((a, b) => a.cycles - b.cycles)
   }
 
-  /** Checks that Paystack could charge for every way to pay. */
+  /** Checks that we could charge for every way to pay. */
   private checkBilling(plan: PlanDraft) {
     for (const { cycles, price } of billingOf(plan)) {
       const { interval, frequency } = periodOf(plan, cycles)

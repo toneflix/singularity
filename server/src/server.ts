@@ -23,7 +23,7 @@ import { Sorry, type Game } from './game.ts'
 import { Leaderboard } from './leaderboard.ts'
 import type { Memberships } from './memberships.ts'
 import { Office } from './office.ts'
-import { Paystack } from './paystack.ts'
+import { Flutterwave } from './flutterwave.ts'
 import type { Plans } from './plans.ts'
 import { Profiles } from './profiles.ts'
 import { Roles } from './roles.ts'
@@ -40,7 +40,7 @@ const REFILL = 4
 const MOST_WAITING = 1_000_000
 /** How often to look up who's on which plan, in case another server has changed it, and who has to pay. */
 const PLANS_EVERY = 60_000
-/** The largest message Paystack can send us. */
+/** The largest message Flutterwave can send us. */
 const MOST_NEWS = 512 * 1024
 
 const ENTRIES = {
@@ -119,8 +119,8 @@ export class GameServer {
   start(game: Game, store: Store, accounts: Accounts, plans: Plans, memberships: Memberships) {
     const views = new Views(game, this.cfg)
     const { stores } = accounts
-    const { paystack } = this.cfg
-    const cashier = new Cashier(plans, memberships, stores.plans, paystack && new Paystack(paystack), game.parcels)
+    const { flutterwave } = this.cfg
+    const cashier = new Cashier(plans, memberships, stores.plans, flutterwave && new Flutterwave(flutterwave), game.parcels)
 
     const leaderboard = new Leaderboard(game, accounts, stores.profiles)
 
@@ -153,7 +153,7 @@ export class GameServer {
     const service = req.method === 'GET' ? /^\/auth\/([a-z]+)\/callback$/.exec(path!)?.[1] : undefined
     const picture = req.method === 'GET' ? /^\/pictures\/([0-9a-f-]{36})$/.exec(path!)?.[1] : undefined
 
-    if (req.method === 'POST' && path === '/paystack/webhook') void this.hearPaystack(req, res)
+    if (req.method === 'POST' && path === '/flutterwave/webhook') void this.hearFlutterwave(req, res)
     else if (picture) void this.showPicture(picture, res)
     else if (service) void this.comeBack(service, new URLSearchParams(query), res)
     else this.health(req, res)
@@ -191,8 +191,8 @@ export class GameServer {
     res.end(to ? '' : 'That sign-in has run out. Go back to the game and try again.')
   }
 
-  /** Takes in news from Paystack. Anything but a 200 gets it sent again later. */
-  private async hearPaystack(req: IncomingMessage, res: ServerResponse) {
+  /** Takes in news from Flutterwave. Anything but a 200 gets it sent again later. */
+  private async hearFlutterwave(req: IncomingMessage, res: ServerResponse) {
     const answer = (status: number) => res.writeHead(status, { 'content-type': 'text/plain' }).end()
 
     if (!this.running) return answer(503)
@@ -200,7 +200,8 @@ export class GameServer {
     try {
       const body = await this.bodyOf(req)
       const signatures = {
-        paystack: String(req.headers['x-paystack-signature'] ?? ''),
+        hash: String(req.headers['verif-hash'] ?? ''),
+        signature: String(req.headers['flutterwave-signature'] ?? ''),
         relay: String(req.headers['x-relay-signature'] ?? ''),
       }
       const handler = await this.running.cashier.hear(signatures, body)
@@ -550,9 +551,7 @@ export class GameServer {
 
         if (m.sure !== true) return this.send(v, { t: 'quote', quote: await cashier.quote(handler, m.plan, m.cycles) })
 
-        this.done(v, m.t, await cashier.switch(handler, m.plan, m.cycles))
-
-        return this.accountChanged(handler)
+        return this.send(v, { t: 'checkout', checkout: await cashier.switch(handler, m.plan, m.cycles) })
       }
       case 'renew':
         this.done(v, m.t, await this.running!.cashier.renew(handler, m.on === true))

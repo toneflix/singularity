@@ -23,7 +23,7 @@ const KEPT = [
   {
     what: 'Your plan and payments',
     details:
-      'Which plan you’re on, when it renews, what you paid and when, the email address you paid with, and codes from Paystack that let us renew your plan on the same card. If you buy something from the shop, we also keep what it was and who it was for. Paystack handles your card details, and we never see them.',
+      'Which plan you’re on, when it renews, what you paid and when, the email address you paid with, and codes from Flutterwave that tell us which payments and plan are yours. If you buy something from the shop, we also keep what it was and who it was for. Flutterwave handles your card details, and we never see them.',
     why: 'To give you what you’ve paid for, and because tax and accounting laws ask for it.',
   },
   {
@@ -36,7 +36,7 @@ const KEPT = [
 const SHARED = [
   ['Cloudflare', 'shows you this website and runs the AI model that characters think with.'],
   ['Railway', 'runs the game’s server and database.'],
-  ['Paystack', 'takes payments, keeps your card for renewals, and sends refunds.'],
+  ['Flutterwave', 'takes payments, keeps your card, renews your plan, emails you about it, and sends refunds.'],
   ['Our email provider', 'sends you codes and messages about your account.'],
   ['Google or Kweela', 'signs you in, if you choose to use them.'],
 ]
@@ -83,8 +83,8 @@ export const Privacy = () => (
         ))}
       </ul>
       <p>
-        Paystack handles what you type in at the checkout for us, and explains how in{' '}
-        <Away to="https://paystack.com/terms">its privacy policy</Away>. We may also have to share information when the law
+        Flutterwave handles what you type in at the checkout for us, and explains how in{' '}
+        <Away to="https://flutterwave.com/us/privacy-notice">its privacy policy</Away>. We may also have to share information when the law
         says so.
       </p>
       <p>
@@ -98,7 +98,7 @@ export const Privacy = () => (
     <Part title="What’s stored on your device">
       <p>
         We don’t use cookies for ads or tracking. Your browser’s storage keeps you signed in and remembers your settings
-        and how far you’ve read. Clearing it signs you out. When you open Plans in the game, we load Paystack’s checkout,
+        and how far you’ve read. Clearing it signs you out. When you open Plans in the game, we load Flutterwave’s checkout,
         which may set cookies it needs to take payments and stop fraud.
       </p>
     </Part>

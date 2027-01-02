@@ -14,8 +14,8 @@ export const Refunds = () => (
         Write to us with your handler name and the day you paid. If you can, send the reference on your receipt too.
       </p>
       <p>
-        We’ll send the money back through Paystack to the card you paid with. Your bank can take up to 14 days to show
-        it.
+        We’ll send the money back through Flutterwave to the card you paid with. Your bank can take up to 15 working days
+        to show it.
       </p>
     </Part>
     <Part title="What happens to your plan">

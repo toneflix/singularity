@@ -63,7 +63,7 @@ export interface Overview {
   characters: { living: number; watched: number; room: number }
   /** How many handlers are on each plan now, apart from the default one. */
   plans: { name: string; paid: number; given: number }[]
-  /** What came in lately, before Paystack's fees. */
+  /** What came in lately, before Flutterwave's fees. */
   income: Money[]
   checkout: 'off' | 'sandbox' | 'live'
 }

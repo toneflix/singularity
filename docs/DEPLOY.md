@@ -47,7 +47,7 @@ The settings are in [`client/wrangler.jsonc`](../client/wrangler.jsonc), so Clou
    | Build command | `npm run build:client` |
    | Deploy command | `npx wrangler deploy --config client/wrangler.jsonc` |
 
-3. Under **Build variables**, add `VITE_SERVER_URL` with your Railway address, such as `https://your-server.up.railway.app`. This is a build variable, not a secret: anyone can see it in the page. Whenever you change it, build again. If you’re going to sell plans, add the four in [section 8](#8-sell-plans-with-paystack) too.
+3. Under **Build variables**, add `VITE_SERVER_URL` with your Railway address, such as `https://your-server.up.railway.app`. This is a build variable, not a secret: anyone can see it in the page. Whenever you change it, build again. If you’re going to sell plans, add the four in [section 8](#8-sell-plans-with-flutterwave) too.
 4. Deploy, then open the address Cloudflare gives you and create your account. If you set an access code, you’ll need it here.
 5. Cloudflare can also build other branches. Either switch that off under **Settings**, **Build**, or set that command to `npx wrangler preview --config client/wrangler.jsonc`.
 
@@ -127,41 +127,45 @@ If you give the server your own domain, set `PUBLIC_URL` to it and change both r
 
 A role is a set of things someone can do. Handler and Admin are built in, Manager and Support are there to start you off, and you can add your own under **Roles**. Nobody can give out a permission they don’t have themselves.
 
-## 8. Sell plans with Paystack
+## 8. Sell plans with Flutterwave
 
-A new world starts with three plans: Free, Household and Family. Check their prices under **Plans** in the admin area before you sell any. Without Paystack, people can see the plans but can’t buy one, and admins can still give them out for free.
+A new world starts with three plans: Free, Household and Family. Check their prices under **Plans** in the admin area before you sell any. Without Flutterwave, people can see the plans but can’t buy one, and admins can still give them out for free.
 
-Start in test mode, which takes no real money. In [Paystack’s dashboard](https://dashboard.paystack.com), under **Settings**, **API Keys & Webhooks**:
+Start in test mode, which takes no real money. In [Flutterwave’s dashboard](https://app.flutterwave.com), switch to test mode and open **Settings**:
 
-1. Copy the test secret key, which starts with `sk_test_`. On Railway, add it as `PAYSTACK_SECRET_KEY`. The log says `Paystack takes test payments only.`
-2. Set the test webhook URL to `https://your-server.up.railway.app/paystack/webhook`.
+1. Under **API keys**, copy the v3 public and secret keys, which start with `FLWPUBK_TEST-` and `FLWSECK_TEST-`. On Railway, add them as `FLUTTERWAVE_PUBLIC_KEY` and `FLUTTERWAVE_SECRET_KEY`. The log says `Flutterwave takes test payments only.`
+2. Make up a long random string. Add it on Railway as `FLUTTERWAVE_WEBHOOK_HASH`, and in Flutterwave under **Webhooks** as the secret hash.
+3. Set the webhook URL to `https://your-server.up.railway.app/flutterwave/webhook`, and switch on retries.
 
-Buy a plan with one of [Paystack’s test cards](https://paystack.com/docs/payments/test-payments/) and check that it shows up under **Payments**. To take real money, get your business approved by Paystack and swap in the live secret key. Then set the live webhook URL, unless the account is shared with other Toneflix apps. Those use the [payment relay](#share-a-paystack-account-through-the-payment-relay).
+Buy a plan with one of [Flutterwave’s test cards](https://developer.flutterwave.com/docs/testing) and check that it shows up under **Payments**. To take real money, get your business approved and swap in the live keys. If the account is shared with other Toneflix apps, use the [payment relay](#share-a-flutterwave-account-through-the-payment-relay) for the live webhook.
 
-- **Currencies.** A plan can be in dollars, naira, cedis, Kenyan shillings, rand or West African francs, but only the ones your Paystack account can take. The default plans are in dollars, which Paystack only offers to some businesses in Nigeria and Kenya. Ask them to switch on dollars and cards from other countries, or change the currency of your plans.
-- **Renewals.** The server renews plans itself, by charging the saved card. If that fails, it tries again each day, and the plan ends after three days. Paystack’s own plans and subscriptions aren’t used, so leave those empty.
-- **Refunds.** Refund the whole payment in Paystack’s dashboard. If it was someone’s latest payment, their plan ends by itself. Through the payment relay, it ends when it would have renewed.
+- **Currencies.** A plan can be in dollars, naira, cedis, Kenyan shillings, rand or West African francs, but only the ones your Flutterwave account can take. The default plans are in dollars.
+- **Renewals.** Flutterwave renews plans through its payment plans. The server makes one for each price the first time someone buys it. They’re named `Kin Singularity` and the plan’s name, which people see in Flutterwave’s reminder emails. **Don’t cancel one in the dashboard**, because that stops everyone on it from renewing.
+- **Failed renewals.** Flutterwave tries a card again three times, half an hour apart, then stops. People keep their plan for three days so they can pay with another card.
+- **Cancelling.** People cancel in the game. Flutterwave’s reminder emails have a link to cancel too, and the server only notices that when the plan is due. You can switch the link off in Flutterwave’s **Account Settings**.
+- **Switching.** What’s left of someone’s plan comes off the first payment for the new one. They can’t move to a plan that costs less than what’s left, so they have to cancel and pick it when theirs ends.
+- **Refunds.** Refund the whole payment in Flutterwave’s dashboard. The server looks for refunds every ten minutes. If it was someone’s latest payment, their plan ends by itself.
 - **Prices.** If you change one, people who already pay keep the old one until they switch.
-- **Tax.** Paystack doesn’t add or collect sales tax. People pay exactly the price you set, so any tax you owe comes out of it.
-- **Going live.** Switch keys before anyone real has bought a plan. A card saved in test mode can’t be charged with the live key.
+- **Tax.** Flutterwave doesn’t add or collect sales tax. People pay exactly the price you set, so any tax you owe comes out of it.
+- **Going live.** Switch keys before anyone real has bought a plan. A plan bought in test mode won’t renew with the live keys.
 
-### Share a Paystack account through the payment relay
+### Share a Flutterwave account through the payment relay
 
-Paystack only has room for one live webhook URL, and the Toneflix apps share an account. The [payment relay](https://github.com/toneflix/payment-relay) takes that URL and passes each message on to the app it’s for. **Leave the live webhook URL in Paystack pointing at the relay**, or the other apps stop hearing about their payments.
+The Toneflix apps share an account, which sends its news to one webhook URL. The [payment relay](https://github.com/toneflix/payment-relay) takes that URL and passes each message on to the app it’s for. **Once the live webhook URL points at the relay, leave it there**, or the other apps stop hearing about their payments.
 
 1. Put the game on the relay. `relay-cli` has to be signed in as an operator first.
 
    ```sh
    relay-cli apps:add kin-singularity \
      --prefix=kin- \
-     --endpoint=paystack:payment=https://your-server.up.railway.app/paystack/webhook
+     --endpoint=flutterwave:payment=https://your-server.up.railway.app/flutterwave/webhook
    ```
 
-   The name and prefix have to be exactly these, because the game puts them on every payment.
-2. It prints a relay secret once. On Railway, add it to the game’s server as `PAYMENT_RELAY_SECRET`, next to the same live `PAYSTACK_SECRET_KEY` the relay has.
+   The name and prefix have to be exactly these, because the game puts them on its payments. Renewals are only matched by the prefix.
+2. It prints a relay secret once. On Railway, add it to the game’s server as `PAYMENT_RELAY_SECRET`, and use the relay’s own Flutterwave secret hash as `FLUTTERWAVE_WEBHOOK_HASH`.
 3. Buy a plan, then run `relay-cli events:list --since=1h` and `relay-cli deliveries:list` to check that the message got through.
 
-The relay only takes live payments. In test mode, leave `PAYMENT_RELAY_SECRET` empty and point Paystack’s test webhook URL straight at the game. The game still asks Paystack about every payment itself, so plans start and renew even if the relay is down.
+The game still asks Flutterwave about every payment itself, so plans start and renew even if the relay is down. To skip the relay, leave `PAYMENT_RELAY_SECRET` empty and point the webhook URL straight at the game.
 
 ### Say who you are
 
@@ -171,7 +175,7 @@ Add these **build variables** on Cloudflare, next to `VITE_SERVER_URL`, then bui
 
 | Variable | Value |
 | --- | --- |
-| `VITE_LEGAL_NAME` | Your company’s legal name, or your own if you’re a sole trader. It should match your Paystack account. |
+| `VITE_LEGAL_NAME` | Your company’s legal name, or your own if you’re a sole trader. It should match your Flutterwave account. |
 | `VITE_LEGAL_ADDRESS` | Its postal address |
 | `VITE_CONTACT_EMAIL` | Where players can write to you |
 | `VITE_LEGAL_COUNTRY` | Whose law the terms follow, such as `Ireland` or `England and Wales` |
@@ -196,8 +200,9 @@ Add these **build variables** on Cloudflare, next to `VITE_SERVER_URL`, then bui
 | `KWEELA_ASK_EMAIL` | `true` | Whether to ask Kweela for people’s email addresses. |
 | `PUBLIC_URL` | your Railway address | Where Google and Kweela send people back to. |
 | `FIRST_ADMIN` | none | The name of a handler to make an admin when the server starts. |
-| `PAYSTACK_SECRET_KEY` | none | Selling plans. A key that starts with `sk_test_` takes no real money. |
-| `PAYMENT_RELAY_SECRET` | none | The game’s secret on the Toneflix payment relay. Once it’s set, messages straight from Paystack are refused. |
+| `FLUTTERWAVE_PUBLIC_KEY`, `FLUTTERWAVE_SECRET_KEY` | none | Selling plans and things from the shop. Keys with `_TEST` in them take no real money. |
+| `FLUTTERWAVE_WEBHOOK_HASH` | none | The secret hash from Flutterwave’s webhook settings. Without it, Flutterwave’s messages are refused, and payments can take ten minutes to count. |
+| `PAYMENT_RELAY_SECRET` | none | The game’s secret on the Toneflix payment relay. Once it’s set, messages straight from Flutterwave are refused. |
 | `AI_FULL_PROVIDER`, `AI_FULL_MODEL` | Cloudflare's free model | Characters on a plan with full minds. |
 | `AI_REFLECTION_PROVIDER`, `AI_REFLECTION_MODEL` | same as full | Their yearly look back. |
 | `AI_BASIC_PROVIDER`, `AI_BASIC_MODEL` | Cloudflare's free model | Smart NPCs, and characters on a plan with basic minds. |
@@ -236,7 +241,7 @@ Put HTTPS in front of it (Caddy is the easiest), because a page on HTTPS can onl
 | `"world":"waiting"` for more than a minute | Another server is still running this world, or the database can't be reached. The log says which. |
 | "We couldn’t send you an email" | The log says why. It’s usually a sender address the service hasn’t confirmed, or SMTP being blocked. |
 | Google or Kweela says the redirect is wrong | The redirect URI there has to match your server’s address exactly. |
-| "We couldn’t reach our payment service" | The log has Paystack’s reason. It’s usually a wrong key, or a currency your account can’t take yet. |
-| Someone has paid but their plan hasn’t changed | Give it ten minutes, because the server also asks Paystack by itself. If nothing changes, check the webhook URL in Paystack, and that the key is from the same mode, test or live. With the payment relay, check `relay-cli deliveries:list` and that `PAYMENT_RELAY_SECRET` matches. |
+| "We couldn’t reach our payment service" | The log has Flutterwave’s reason. It’s usually a wrong key, or a currency your account can’t take yet. |
+| Someone has paid but their plan hasn’t changed | Give it ten minutes, because the server also asks Flutterwave by itself. If nothing changes, check the webhook URL and secret hash in Flutterwave, and that the keys are from the same mode, test or live. With the payment relay, check `relay-cli deliveries:list` and that `PAYMENT_RELAY_SECRET` matches. |
 | "AI is off" | The two Cloudflare variables are missing on the server. |
 | "The free allowance is resting" | It's used up, or Cloudflare asked us to slow down. The log says until when. |

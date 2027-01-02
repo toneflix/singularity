@@ -16,12 +16,16 @@ export interface ServiceConfig {
   secret: string
 }
 
-/** Paystack takes the payments. */
-export interface PaystackConfig {
+/** Flutterwave takes the payments. */
+export interface FlutterwaveConfig {
+  /** Opens checkouts. Anyone can see it. */
+  publicKey: string
   secretKey: string
+  /** Signs Flutterwave's messages, or empty to refuse them all. */
+  webhookHash: string
   /** Test payments only. */
   sandbox: boolean
-  /** Signs what the payment relay passes on, or null when Paystack's messages come straight to us. */
+  /** Signs what the payment relay passes on, or null when Flutterwave's messages come straight to us. */
   relaySecret: string | null
 }
 
@@ -52,7 +56,7 @@ export interface Config {
   kweelaApi: string
   /** Whether to ask Kweela for people's email addresses. */
   kweelaEmail: boolean
-  paystack: PaystackConfig | null
+  flutterwave: FlutterwaveConfig | null
   /** The name or email address of the handler who becomes an admin when the server starts. */
   firstAdmin: string
 }
@@ -137,15 +141,22 @@ function readService(env: Env, prefix: string): ServiceConfig | null {
   return id ? { id, secret } : null
 }
 
-function readPaystack(env: Env): PaystackConfig | null {
-  const secretKey = env.PAYSTACK_SECRET_KEY?.trim() ?? ''
+function readFlutterwave(env: Env): FlutterwaveConfig | null {
+  const publicKey = env.FLUTTERWAVE_PUBLIC_KEY?.trim() ?? ''
+  const secretKey = env.FLUTTERWAVE_SECRET_KEY?.trim() ?? ''
+  const sandbox = secretKey.startsWith('FLWSECK_TEST-')
 
-  if (!secretKey) return null
-  if (!/^sk_(test|live)_/.test(secretKey)) throw new Error('PAYSTACK_SECRET_KEY must start with sk_test_ or sk_live_.')
+  if (!publicKey && !secretKey) return null
+  if (!/^FLWSECK(_TEST)?-/.test(secretKey))
+    throw new Error('FLUTTERWAVE_SECRET_KEY must start with FLWSECK_TEST- or FLWSECK-.')
+  if (!publicKey.startsWith(sandbox ? 'FLWPUBK_TEST-' : 'FLWPUBK-'))
+    throw new Error('FLUTTERWAVE_PUBLIC_KEY must start with FLWPUBK_TEST- or FLWPUBK-, and be for the same mode as the secret key.')
 
   return {
+    publicKey,
     secretKey,
-    sandbox: secretKey.startsWith('sk_test_'),
+    webhookHash: env.FLUTTERWAVE_WEBHOOK_HASH?.trim() ?? '',
+    sandbox,
     relaySecret: env.PAYMENT_RELAY_SECRET?.trim() || null,
   }
 }
@@ -198,6 +209,7 @@ export function readConfig(env: Env): Config {
   const port = number(env, 'PORT', 8787, 1, 65535)
   const railway = env.RAILWAY_PUBLIC_DOMAIN?.trim()
 
+  const publicUrl = readUrl(env, 'PUBLIC_URL', railway ? `https://${railway}` : `http://localhost:${port}`)
   const config: Config = {
     port,
     worldId: env.WORLD_ID?.trim() || 'saltmere',
@@ -220,12 +232,12 @@ export function readConfig(env: Env): Config {
     cloudflare: { accountId, token },
     anthropicKey,
     mail: readMail(env),
-    publicUrl: readUrl(env, 'PUBLIC_URL', railway ? `https://${railway}` : `http://localhost:${port}`),
+    publicUrl,
     google: readService(env, 'GOOGLE'),
     kweela: readService(env, 'KWEELA'),
     kweelaApi: readUrl(env, 'KWEELA_API_URL', 'https://staging.kweela.com'),
     kweelaEmail: env.KWEELA_ASK_EMAIL?.trim() !== 'false',
-    paystack: readPaystack(env),
+    flutterwave: readFlutterwave(env),
     firstAdmin: env.FIRST_ADMIN?.trim() ?? '',
   }
 

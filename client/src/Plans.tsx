@@ -27,7 +27,7 @@ export function everyText(plan: Pick<Plan, 'interval' | 'every'>, cycles = 1) {
 }
 
 function standing({ from, until, ending, late }: Membership) {
-  if (late) return 'Your last payment didn’t go through. We’ll try again, or you can pay with another card.'
+  if (late) return 'Your last payment didn’t go through. Pay with another card to keep your plan.'
   if (!until) return ''
   if (ending) return `${from === 'given' ? 'A gift, yours' : 'Yours'} until ${dateText(until)}.`
 
@@ -75,8 +75,8 @@ function Mine({
               {doing === 'leaving'
                 ? `You’ll keep ${mine.plan.name} until ${until}. Everyone you watch over stays with you after that, but you can’t add more than your plan allows.`
                 : mine.late
-                  ? 'You’ll pay what’s due with the new card, and we’ll use that one from now on.'
-                  : `You’ll pay for the time after ${until} now, and we’ll use the new card from then on.`}
+                  ? `You’ll pay for ${mine.plan.name} with the new card, starting today.`
+                  : `You’ll pay for ${mine.plan.name} with the new card, starting today. What you’ve already paid for and haven’t used comes off.`}
             </p>
             <div className="choices">
               {doing === 'leaving' ? (
@@ -299,27 +299,34 @@ export function PlansPage({
     const order = { plan: plan.id, cycles }
     const isWanted = wanted?.plan === plan.id && wanted.cycles === cycles
 
-    if (!selling || (paying && (mine.ending || mine.late))) return null
+    if (!selling) return null
 
     if (isWanted && paying && fresh)
       return (
         <div className="quote">
-          <p>
-            {quote.due > 0 ? (
-              <>
-                You’ll pay <strong>{moneyText(quote.due, quote.currency)}</strong> today, and again on{' '}
-                {dateText(quote.until)}. We’ve taken off what’s left of your current plan.
-              </>
-            ) : (
-              `There’s nothing to pay today. What’s left of your current plan covers this one until ${dateText(quote.until)}.`
-            )}
-          </p>
-          <div className="choices">
-            <Button onClick={() => setWanted(null)}>Never mind</Button>
-            <Button main disabled={busy} onClick={() => (setBusy(true), send({ t: 'switch', ...order, sure: true }))}>
-              Switch now
-            </Button>
-          </div>
+          {quote.due > 0 ? (
+            <>
+              <p>
+                You’ll pay <strong>{moneyText(quote.due, quote.currency)}</strong> today, then{' '}
+                {moneyText(wayOf(plan, ways.period).price, quote.currency)} on {dateText(quote.until)}. We’ve taken
+                off what’s left of your current plan.
+              </p>
+              <div className="choices">
+                <Button onClick={() => setWanted(null)}>Never mind</Button>
+                <Button main disabled={busy} onClick={() => (setBusy(true), send({ t: 'switch', ...order, sure: true }))}>
+                  Go to checkout
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p>
+                You’ve already paid for more than this costs. {mine.ending ? 'You' : 'Cancel your plan, and you'} can
+                pick this one when it ends on {dateText(quote.until)}.
+              </p>
+              <Button onClick={() => setWanted(null)}>OK</Button>
+            </>
+          )}
         </div>
       )
 
@@ -392,7 +399,7 @@ export function PlansPage({
           {selling ? (
             <p className="dim small">
               {shop.checkout === 'sandbox' && 'Payments are in test mode, so no real money is taken. '}
-              Plans renew on the same card until you cancel. Paystack takes the payment. See our{' '}
+              Plans renew on the same card until you cancel. Flutterwave takes the payment. See our{' '}
               <PageLink to="terms" /> and <PageLink to="refunds" />.
             </p>
           ) : (
