@@ -1,7 +1,7 @@
 import { YEAR, outfit, type Outfit } from '@singularity/shared'
 import { describe, expect, it } from 'vitest'
-import type { Game } from '../src/game.ts'
-import { Mind } from '../src/mind.ts'
+import type { Game } from '../src/models/game/game.ts'
+import { Mind } from '../src/services/ai/mind.ts'
 import { makeGame } from './fake.ts'
 
 const SHARP = outfit({ top: 'shirt white', bottom: 'trousers navy', shoes: 'loafers black', jacket: 'blazer navy' })

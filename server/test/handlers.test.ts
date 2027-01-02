@@ -1,8 +1,8 @@
 import { PLAIN_LOOK, PLAIN_OUTFIT, sketch, toMarkdown, type NewLife } from '@singularity/shared'
 import { describe, expect, it } from 'vitest'
-import { Guard } from '../src/guard.ts'
-import { purseOf, warm } from '../src/world.ts'
-import { Views } from '../src/views.ts'
+import { Guard } from '../src/models/accounts/guard.ts'
+import { purseOf, warm } from '../src/models/game/world.ts'
+import { Views } from '../src/views/views.ts'
 import { ME, makeGame, makeMine } from './fake.ts'
 
 const YOU = 'you'

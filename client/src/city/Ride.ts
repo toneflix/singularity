@@ -1,3 +1,4 @@
+import { VEHICLES, makeOf, type VehicleModelId } from '@singularity/shared'
 import { Group, Mesh, PlaneGeometry, type BufferGeometry } from 'three'
 import type { Visible } from './Doll.ts'
 import type { Figure } from './Figures.ts'
@@ -53,6 +54,10 @@ export class Garage {
   }
 }
 
+/** Every maker has its own shape of each vehicle, apart from the city's taxis. */
+export const shapeOf = (model: VehicleModelId, colour: string) =>
+  VEHICLES[model].sold ? `${model}-${makeOf({ model, colour }).brand.toLowerCase()}` : model
+
 /** Flat on the ground, starting where the vehicle ends and reaching out along x. */
 const trail = (long: number, wide: number) => new PlaneGeometry(long, wide).rotateX(-Math.PI / 2).translate(long / 2, 0, 0)
 
@@ -65,18 +70,20 @@ export class Ride implements Visible {
   readonly shade = new Group()
   private readonly shown = { value: 1 }
   private readonly fading = surface({ shown: this.shown })
+  private readonly shape: string
   private readonly body: Mesh
   private readonly doors: { slab: Group; inside: Mesh; side: number }[] = []
   private readonly trail: Mesh | null = null
 
   constructor(
     private readonly garage: Garage,
-    private readonly model: string,
+    model: string,
     private readonly colour = '',
   ) {
-    this.body = new Mesh(garage.shape(model, colour, 'near'), SOLID)
+    this.shape = Object.hasOwn(VEHICLES, model) ? shapeOf(model as VehicleModelId, colour) : model
+    this.body = new Mesh(garage.shape(this.shape, colour, 'near'), SOLID)
     this.root.add(this.body)
-    this.shade.add(new Mesh(garage.shape(model, colour, 'far'), DARK))
+    this.shade.add(new Mesh(garage.shape(this.shape, colour, 'far'), DARK))
 
     if (/boat/.test(model)) this.trail = new Mesh(WAKE, haze('#ffffff', 'wake'))
     else if (model !== 'bicycle' && model !== 'tram') this.trail = new Mesh(BEAM, haze('#ffd896', 'beam'))
@@ -141,7 +148,7 @@ export class Ride implements Visible {
   }
 
   detail(near: boolean) {
-    this.body.geometry = this.garage.shape(this.model, this.colour, near ? 'near' : 'far')
+    this.body.geometry = this.garage.shape(this.shape, this.colour, near ? 'near' : 'far')
   }
 
   fade(shown: number) {

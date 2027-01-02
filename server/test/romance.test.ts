@@ -1,9 +1,9 @@
 import { EMBRACE, WHOLE_CITY, isOutdoors, partsAt, type PersonGlance, type PlaceId } from '@singularity/shared'
 import { describe, expect, it } from 'vitest'
 import { StreetLife } from '../../client/src/city/StreetLife.ts'
-import { Crowds } from '../src/crowds.ts'
-import { Views } from '../src/views.ts'
-import { warm } from '../src/world.ts'
+import { Crowds } from '../src/views/crowds.ts'
+import { Views } from '../src/views/views.ts'
+import { warm } from '../src/models/game/world.ts'
 import { ME, makeMine } from './fake.ts'
 
 /** A city where Nia and Joss are together, and both have nothing to do. */

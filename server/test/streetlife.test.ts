@@ -1,7 +1,7 @@
 import type { CrowdView, PersonGlance } from '@singularity/shared'
 import { describe, expect, it } from 'vitest'
 import { StreetLife } from '../../client/src/city/StreetLife.ts'
-import { Crowds } from '../src/crowds.ts'
+import { Crowds } from '../src/views/crowds.ts'
 import { makeGame } from './fake.ts'
 
 const START = 1_800_000_000_000

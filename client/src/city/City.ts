@@ -10,6 +10,7 @@ import {
   WebGLRenderer,
 } from 'three'
 import { Eye } from './Eye.ts'
+import type { LastView } from './lastView.ts'
 import { Falling } from './Falling.ts'
 import { Indoors, type Front, type Peek } from './home/Indoors.ts'
 import { levelOf } from './home/plan.ts'
@@ -169,6 +170,12 @@ export class City {
     this.spots = spots
     this.travelling = travelling
     this.cast()
+  }
+
+  /** Goes back to how the handler left things. */
+  resume({ view, inside }: LastView) {
+    this.eye.jump(view)
+    if (inside) this.indoors.reopen(inside.building, inside.floor)
   }
 
   fit(width: number, height: number) {

@@ -1,7 +1,7 @@
 import { DAY, HOUR, YEAR, garmentOf, isOutdoors, outfit, seasonOf, weatherAt } from '@singularity/shared'
 import { describe, expect, it } from 'vitest'
-import type { Game } from '../src/game.ts'
-import type { Person } from '../src/world.ts'
+import type { Game } from '../src/models/game/game.ts'
+import type { Person } from '../src/models/game/world.ts'
 import { makeGame, play } from './fake.ts'
 
 const SEED = 12345

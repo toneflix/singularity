@@ -1,6 +1,6 @@
 import { BUILDINGS, HOMES, findHome, outside } from '@singularity/shared'
 import { describe, expect, it } from 'vitest'
-import { Views } from '../src/views.ts'
+import { Views } from '../src/views/views.ts'
 import { ME, makeGame, makeMine } from './fake.ts'
 
 function makeViews(mine: string[]) {

@@ -1,8 +1,8 @@
 import { ASK_DAYS, PLAIN_LOOK, PLAIN_OUTFIT, sketch, toMarkdown, type NewLife, type TieAs } from '@singularity/shared'
 import { describe, expect, it } from 'vitest'
-import type { Game } from '../src/game.ts'
-import { Views } from '../src/views.ts'
-import { purseOf, warm } from '../src/world.ts'
+import type { Game } from '../src/models/game/game.ts'
+import { Views } from '../src/views/views.ts'
+import { purseOf, warm } from '../src/models/game/world.ts'
 import { ME, makeGame } from './fake.ts'
 
 const YOU = 'you'

@@ -1,10 +1,10 @@
 import { DAY, YEAR, toMarkdown } from '@singularity/shared'
 import { describe, expect, it } from 'vitest'
-import { Sorry } from '../src/game.ts'
-import { Decisions, spark } from '../src/moments.ts'
-import { newCity } from '../src/seed.ts'
-import { CHILDRENS_HOME, Simulation } from '../src/sim.ts'
-import { bankOf, warm } from '../src/world.ts'
+import { Sorry } from '../src/models/game/game.ts'
+import { Decisions, spark } from '../src/models/story/moments.ts'
+import { newCity } from '../src/models/game/seed.ts'
+import { CHILDRENS_HOME, Simulation } from '../src/models/game/sim.ts'
+import { bankOf, warm } from '../src/models/game/world.ts'
 import { ME, makeGame, makeMine, play } from './fake.ts'
 
 function setUp() {

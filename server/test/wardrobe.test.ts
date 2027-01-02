@@ -1,10 +1,10 @@
 import { CLOTHES, NEEDED, outfit, samePiece } from '@singularity/shared'
 import { describe, expect, it } from 'vitest'
-import type { Game } from '../src/game.ts'
-import { Decisions, type Option } from '../src/moments.ts'
-import { Simulation } from '../src/sim.ts'
-import { Wardrobe } from '../src/wardrobe.ts'
-import type { Person, Traits } from '../src/world.ts'
+import type { Game } from '../src/models/game/game.ts'
+import { Decisions, type Option } from '../src/models/story/moments.ts'
+import { Simulation } from '../src/models/game/sim.ts'
+import { Wardrobe } from '../src/models/people/wardrobe.ts'
+import type { Person, Traits } from '../src/models/game/world.ts'
 import { makeGame, play } from './fake.ts'
 
 /** Two people alone together, so nobody else gets in the way. */

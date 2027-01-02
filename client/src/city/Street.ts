@@ -1,4 +1,15 @@
-import { Streets, TRACK, Walk, seeded, tramAt, type Bustle, type Point, type Riding } from '@singularity/shared'
+import {
+  Streets,
+  TRACK,
+  Walk,
+  makeOf,
+  seeded,
+  tramAt,
+  vehicleModel,
+  type Bustle,
+  type Point,
+  type Riding,
+} from '@singularity/shared'
 import { stranger } from './dress.ts'
 import { Mover } from './movers.ts'
 
@@ -25,6 +36,10 @@ export const SPEEDS: Record<Riding['model'], number> = {
   motorboat: 4,
   sailboat: 2.4,
 }
+
+/** How fast one goes in the street. Faster makes go faster here too. */
+export const speedOf = (riding: Riding) =>
+  (SPEEDS[riding.model] * makeOf(riding).speed) / vehicleModel(riding.model).makes[0]!.speed
 
 const TRAFFIC = [
   'runabout-red',

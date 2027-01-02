@@ -3,10 +3,10 @@ import { mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { Accounts } from '../src/accounts.ts'
-import { openAccountStore } from '../src/accountstore.ts'
+import { Accounts } from '../src/models/accounts/accounts.ts'
+import { openAccountStore } from '../src/models/accounts/accountstore.ts'
 import { readConfig } from '../src/config.ts'
-import { Leaderboard } from '../src/leaderboard.ts'
+import { Leaderboard } from '../src/models/handlers/leaderboard.ts'
 import { ME, makeGame } from './fake.ts'
 
 /** A city where these handlers watch over people with these standings. */

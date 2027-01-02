@@ -338,78 +338,140 @@ main {
     opacity: 0;
   }
 }
-.zoom {
+.view,
+.floors {
+  --glass: color-mix(in srgb, var(--panel) 62%, transparent);
+  --rim: color-mix(in srgb, var(--line) 62%, transparent);
   position: absolute;
-  right: 14px;
   top: calc(50% - 104px);
-  display: grid;
-  background: var(--panel);
-  border: 3px solid var(--line);
-  border-radius: 17px;
-  padding: 3px;
   z-index: 4;
 }
-.zoom button {
-  width: 44px;
-  height: 44px;
-  border: 0;
-  background: none;
+.view {
+  right: 14px;
+  width: 144px;
+  height: 144px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  background: var(--glass);
+  border: 3px solid var(--rim);
+  border-radius: 50%;
+  pointer-events: none;
+  transition: background 0.15s;
+}
+.view:after {
+  content: '';
+  grid-area: 2 / 2;
+  margin: 3px;
+  border: 3px solid var(--rim);
+  border-radius: 50%;
+}
+.view button {
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  pointer-events: auto;
+}
+.view button:first-child,
+.view button:last-child {
+  grid-column: 2;
+}
+.view button:nth-child(2) {
+  grid-area: 2 / 1;
+}
+.view button:nth-child(3) {
+  grid-area: 2 / 3;
+}
+.view button:active {
+  background: var(--line);
+  color: var(--lab);
 }
 
 .floors {
-  position: absolute;
   left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
   display: grid;
+  justify-items: start;
   gap: 6px;
-  width: max-content;
-  max-width: 132px;
-  margin: 0;
-  padding: 10px;
-  background: var(--panel);
-  border: 3px solid var(--line);
+  max-width: 190px;
+}
+.floors button {
+  color: var(--ink);
+}
+.floors-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 14px;
+  background: var(--glass);
+  border: 3px solid var(--rim);
   border-radius: 17px;
-  color: var(--lab);
-  z-index: 4;
+  text-align: left;
+  transition: background 0.15s;
 }
-.floors strong {
-  font-weight: 900;
+.floors-name strong {
   font-size: 13px;
-  line-height: 1.2;
 }
-.floors span {
-  color: var(--lab);
-  font-size: 13px;
+.floors-name > .icon {
+  transition: transform 0.2s ease-out;
+}
+.floors-name[aria-expanded='true'] {
+  background: var(--panel);
+  border-color: var(--line);
+}
+.floors-name[aria-expanded='true'] > .icon {
+  transform: rotate(180deg);
 }
 .floors > div {
   display: grid;
   gap: 4px;
+  min-width: 88px;
+  padding: 6px;
+  background: color-mix(in srgb, var(--panel) 75%, transparent);
+  border: 3px solid var(--rim);
+  border-radius: 17px;
 }
-.floors button {
+.floors > [hidden] {
+  display: none;
+}
+.floors > div button {
   min-height: 40px;
   border: 2px solid transparent;
   border-radius: 11px;
   background: none;
   opacity: 0.75;
-  color: var(--lab);
   font: 900 14px/1.15 Nunito, sans-serif;
   padding: 2px 10px;
 }
-.floors .visible {
+.floors > div .visible {
   opacity: 1;
-  color: var(--lab);
   border-color: var(--line);
 }
-.floors [aria-pressed='true'] {
+.floors > div [aria-pressed='true'] {
+  opacity: 1;
   background: var(--line);
   color: var(--lab);
 }
 .floors.private {
+  max-width: 150px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--panel) 75%, transparent);
+  border: 3px solid var(--rim);
+  border-radius: 17px;
   font-size: 14px;
+}
+@media (hover: hover) {
+  .view:hover,
+  .floors-name:hover {
+    background: var(--panel);
+  }
+}
+@media (max-height: 540px) {
+  .floors > div {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .me {
@@ -675,8 +737,8 @@ main {
 }
 .toggles {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
   width: min(362px, calc(100% - 28px));
 }
 .toggles button {
@@ -1695,7 +1757,7 @@ ol.list {
     }
   }
   .with-sheet .corner,
-  .with-sheet .zoom {
+  .with-sheet .view {
     right: 458px;
   }
   .with-sheet .menu,
@@ -1710,24 +1772,22 @@ ol.list {
 @media (max-width: 899px) {
   .with-sheet .menu,
   .with-sheet .needs,
-  .with-sheet .zoom,
+  .with-sheet .view,
   .with-sheet .floors {
     display: none;
   }
+  .view {
+    top: auto;
+    bottom: calc(176px + env(safe-area-inset-bottom));
+  }
   .floors {
-    max-width: 88px;
-    padding: 7px;
+    top: calc(100px + env(safe-area-inset-top));
   }
-  .floors strong {
-    font-size: 12px;
-  }
-  .floors button {
-    padding: 2px 4px;
-    font-size: 13px;
-  }
-  .floors.private {
-    max-width: 128px;
-    padding: 10px;
+}
+@media (max-height: 540px) and (min-width: 600px) {
+  .view {
+    top: auto;
+    bottom: calc(14px + env(safe-area-inset-bottom));
   }
 }
 @media (prefers-reduced-motion: reduce) {

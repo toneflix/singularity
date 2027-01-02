@@ -13,7 +13,7 @@ import {
 import type { Dressed } from './cast.ts'
 import { dressed } from './dress.ts'
 import { Boarding, Hailing, Mover, Parked, type Stage } from './movers.ts'
-import { BEAT, SPEEDS, ahead, tramAhead, type Beat } from './Street.ts'
+import { BEAT, SPEEDS, ahead, speedOf, tramAhead, type Beat } from './Street.ts'
 
 /** The longest anyone takes to cross the city, in seconds. */
 const LONGEST = 60
@@ -135,7 +135,7 @@ export class Errand {
     const key = `${this.p.id} ${passenger ? 'taxi' : parksAs(vehicle)}`
     const start = passenger ? this.called(from, vehicle) : this.fetched(key, from, vehicle)
     const way = parksAs(vehicle) === 'boat' ? streets.sail(from, to) : streets.ride(from, to)
-    const speed = SPEEDS[trip.riding!.model]
+    const speed = speedOf(trip.riding!)
     const parked = new Parked({ ...to, heading: ending(way) }, vehicle, false)
     const legs: Leg[] = []
 

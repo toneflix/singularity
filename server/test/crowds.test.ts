@@ -1,7 +1,7 @@
 import { DOORS, WHOLE_CITY, type Gaze, type PlaceId } from '@singularity/shared'
 import { describe, expect, it } from 'vitest'
-import { Crowds } from '../src/crowds.ts'
-import { Views } from '../src/views.ts'
+import { Crowds } from '../src/views/crowds.ts'
+import { Views } from '../src/views/views.ts'
 import { ME, makeMine } from './fake.ts'
 
 const at = (place: PlaceId, far: number): Gaze => ({ ...DOORS[place], far, find: null })

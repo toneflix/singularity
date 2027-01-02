@@ -1,10 +1,10 @@
-import { DAY, HOUR, VEHICLES, type Vehicle, type VehicleModelId } from '@singularity/shared'
+import { DAY, HOUR, makeOf, type Vehicle, type VehicleModelId } from '@singularity/shared'
 import { describe, expect, it } from 'vitest'
-import type { Ride } from '../src/garage.ts'
-import { Game } from '../src/game.ts'
-import { Mind } from '../src/mind.ts'
-import { Views } from '../src/views.ts'
-import { bankOf, cashOf, purseOf, savingsOf } from '../src/world.ts'
+import type { Ride } from '../src/models/property/garage.ts'
+import { Game } from '../src/models/game/game.ts'
+import { Mind } from '../src/services/ai/mind.ts'
+import { Views } from '../src/views/views.ts'
+import { bankOf, cashOf, purseOf, savingsOf } from '../src/models/game/world.ts'
 import { ME, makeGame, makeMine, play } from './fake.ts'
 
 const garage = (g: Game) => g.simulation.vehicles
@@ -88,9 +88,9 @@ describe('buying', () => {
 
     expect(buy(g, 'joss', v)).toBe(true)
     expect(v).toMatchObject({ owner: 'joss', user: 'joss', asking: null, used: true })
-    expect(g.city.moneyOf('joss')).toBe(1000 - VEHICLES.scooter.price)
-    expect(g.city.balance('city')).toBe(before + VEHICLES.scooter.price)
-    expect(choose(g, 'joss', { step: 'buy', vehicle: v.id, amount: VEHICLES.scooter.price })).toBe(false)
+    expect(g.city.moneyOf('joss')).toBe(1000 - makeOf(v).price)
+    expect(g.city.balance('city')).toBe(before + makeOf(v).price)
+    expect(choose(g, 'joss', { step: 'buy', vehicle: v.id, amount: makeOf(v).price })).toBe(false)
     expect(g.w.people.joss!.place).toBe('showroom')
     expectTidy(g)
   })
@@ -146,8 +146,8 @@ describe('buying', () => {
     purse(g, 'raj', 2000)
     buy(g, 'raj', v)
     expect(choose(g, 'raj', { step: 'sell', vehicle: v.id, amount: garage(g).buyBackPrice(v) })).toBe(true)
-    expect(v).toMatchObject({ owner: 'city', user: null, asking: 980 })
-    expect(g.city.moneyOf('raj')).toBe(2000 - 1400 + 784)
+    expect(v).toMatchObject({ owner: 'city', user: null, asking: 1085 })
+    expect(g.city.moneyOf('raj')).toBe(2000 - 1550 + 868)
   })
 
   it('leaves vehicles to someone old enough, and sells them for a child', () => {
@@ -285,7 +285,7 @@ describe('a handler', () => {
     expect(() => g.treat(ME, 'tomas', v.id)).toThrow('isn’t one of your characters')
     expect(() => g.treat(ME, 'ada', 'nothing')).toThrow('just bought')
     expect(g.treat(ME, 'ada', v.id)).toContain('a call from the showroom')
-    expect(g.city.balance(purseOf(ME))).toBe(before - VEHICLES.runabout.price)
+    expect(g.city.balance(purseOf(ME))).toBe(before - makeOf(v).price)
     expect(g.city.moneyOf('ada')).toBe(money)
     expect(v).toMatchObject({ owner: 'ada', user: 'ada' })
     expect(g.w.people.ada!.memories.at(-1)!.text).toContain('The showroom rang')
@@ -300,6 +300,6 @@ describe('a handler', () => {
 
     const ask = new Mind(g.city, g.decisions).momentAsk(g.w.people.ada!, { type: 'free' }, [])
 
-    expect(ask.user).toMatch(/You own the \w+ car\./)
+    expect(ask.user).toMatch(/You own a car by \w+\./)
   })
 })

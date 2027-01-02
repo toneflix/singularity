@@ -1,7 +1,7 @@
 import { Calendar, DAY, YEAR, seasonOf } from '@singularity/shared'
 import { describe, expect, it } from 'vitest'
-import { Mind } from '../src/mind.ts'
-import { Views } from '../src/views.ts'
+import { Mind } from '../src/services/ai/mind.ts'
+import { Views } from '../src/views/views.ts'
 import { ME, makeGame } from './fake.ts'
 
 describe('the calendar', () => {

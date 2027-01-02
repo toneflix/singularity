@@ -1,8 +1,8 @@
-import { AiGateway } from '../src/ai.ts'
+import { AiGateway } from '../src/services/ai/ai.ts'
 import { readConfig } from '../src/config.ts'
-import { Game } from '../src/game.ts'
-import type { Perks } from '../src/memberships.ts'
-import { newCity } from '../src/seed.ts'
+import { Game } from '../src/models/game/game.ts'
+import type { Perks } from '../src/models/payments/memberships.ts'
+import { newCity } from '../src/models/game/seed.ts'
 
 export const CLOUD = { CLOUDFLARE_ACCOUNT_ID: 'acc', CLOUDFLARE_API_TOKEN: 'tok' }
 

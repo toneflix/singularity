@@ -8,6 +8,7 @@ import {
   garmentOf,
   type FurnitureId,
   type Slot,
+  type VehicleModelId,
 } from '@singularity/shared'
 import { existsSync, readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
@@ -58,8 +59,8 @@ it('knows the name and price of everything in the shop', () => {
 })
 
 it('has a picture of every vehicle in every colour', () => {
-  const names = Object.entries(VEHICLES).flatMap(([model, { colours }]) =>
-    colours.map((c) => `../vehicles/${model}-${c}`),
+  const names = Object.entries(VEHICLES).flatMap(([model, { makes }]) =>
+    makes.flatMap(({ colours }) => colours.map((c) => `../vehicles/${model}-${c}`)),
   )
 
   expect(missing(names)).toEqual([])
@@ -87,10 +88,17 @@ it('can dress everyone in the city in everything they own', () => {
   expect(layersOf('baby')).toEqual(expect.arrayContaining([...heads, 'romper', 'hair-fuzz']))
 })
 
+/** What the city calls each maker's version of a vehicle. */
+function shapes(model: string) {
+  const { sold, makes } = VEHICLES[model as VehicleModelId] ?? { sold: false, makes: [] }
+
+  return sold ? makes.map(({ brand }) => `${model}-${brand.toLowerCase()}`) : [model]
+}
+
 it('has every vehicle in the city, and doors that open on every car', () => {
   const layers = layersOf('vehicles')
   const parts = [...Object.keys(VEHICLES), 'tram'].flatMap((model) => [
-    model,
+    ...shapes(model),
     ...(/runabout|tourer|taxi/.test(model) ? [`${model}-door-left`, `${model}-door-right`] : []),
   ])
 

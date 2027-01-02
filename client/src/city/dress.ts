@@ -1,5 +1,5 @@
 import { COLOURS, LOOKS, stageOf, type Colour, type Look, type Outfit, type Slot } from '@singularity/shared'
-import { hairTint } from '../tints.ts'
+import { hairTint } from '../components/people/tints.ts'
 import type { Body, Dressed, Layer } from './cast.ts'
 
 const HEIGHTS: Record<Look['height'], number> = { short: 0.95, average: 1, tall: 1.05 }

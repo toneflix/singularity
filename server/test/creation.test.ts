@@ -10,10 +10,10 @@ import {
   type NewLife,
 } from '@singularity/shared'
 import { describe, expect, it } from 'vitest'
-import type { Game } from '../src/game.ts'
-import { CHILDRENS_HOME } from '../src/sim.ts'
+import type { Game } from '../src/models/game/game.ts'
+import { CHILDRENS_HOME } from '../src/models/game/sim.ts'
 import { Sorry } from '../src/sorry.ts'
-import { bankOf, cashOf, purseOf, trustOf } from '../src/world.ts'
+import { bankOf, cashOf, purseOf, trustOf } from '../src/models/game/world.ts'
 import { ME, makeMine, play } from './fake.ts'
 
 const life = (some: Partial<NewLife> = {}): NewLife => ({

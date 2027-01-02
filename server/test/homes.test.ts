@@ -1,10 +1,10 @@
 import { DAY, HOMES, SHARED_ROOM, YEAR, type NewLife } from '@singularity/shared'
 import { describe, expect, it } from 'vitest'
-import { Game } from '../src/game.ts'
-import type { Deal } from '../src/housing.ts'
-import { Mind } from '../src/mind.ts'
-import { Views } from '../src/views.ts'
-import { bankOf, cashOf, savingsOf } from '../src/world.ts'
+import { Game } from '../src/models/game/game.ts'
+import type { Deal } from '../src/models/property/housing.ts'
+import { Mind } from '../src/services/ai/mind.ts'
+import { Views } from '../src/views/views.ts'
+import { bankOf, cashOf, savingsOf } from '../src/models/game/world.ts'
 import { ME, makeGame, play } from './fake.ts'
 
 const sign = (g: Game, id: string, deal: Deal) =>

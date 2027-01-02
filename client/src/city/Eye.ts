@@ -66,6 +66,12 @@ export class Eye {
     }
   }
 
+  /** Goes straight to a view, without easing. */
+  jump(to: View) {
+    this.aim(to)
+    this.now = { ...this.goal }
+  }
+
   /** Rises to look into a room this high up, or comes back down to the street. */
   lookInto(room: number | null) {
     this.room = room

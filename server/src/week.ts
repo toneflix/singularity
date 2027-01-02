@@ -1,9 +1,9 @@
 import { Calendar, DAY, clockText, weekday } from '@singularity/shared'
-import { AiGateway } from './ai.ts'
+import { AiGateway } from './services/ai/ai.ts'
 import { readConfig } from './config.ts'
-import { Game } from './game.ts'
-import { newCity } from './seed.ts'
-import { bankOf, cashOf } from './world.ts'
+import { Game } from './models/game/game.ts'
+import { newCity } from './models/game/seed.ts'
+import { bankOf, cashOf } from './models/game/world.ts'
 
 /** Plays some days as fast as they'll go and prints the story. Nothing is saved: npm run week -- 7 */
 const days = Number(process.argv[2] ?? 7)

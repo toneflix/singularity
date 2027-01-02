@@ -1,9 +1,9 @@
 import { CITY_OWNER, DAY, FURNITURE, ROOMS, SHELLS, areaOf, fits, type FurnitureId, type Thing } from '@singularity/shared'
 import { describe, expect, it } from 'vitest'
-import type { Errand } from '../src/furnishing.ts'
-import { Game } from '../src/game.ts'
-import { Views } from '../src/views.ts'
-import { bankOf, cashOf } from '../src/world.ts'
+import type { Errand } from '../src/models/property/furnishing.ts'
+import { Game } from '../src/models/game/game.ts'
+import { Views } from '../src/views/views.ts'
+import { bankOf, cashOf } from '../src/models/game/world.ts'
 import { ME, makeGame, makeMine, play } from './fake.ts'
 
 const person = (g: Game, id: string) => g.w.people[id]!

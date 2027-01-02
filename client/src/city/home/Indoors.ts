@@ -56,6 +56,8 @@ export class Indoors {
   /** The homes where this handler's characters live. */
   private watched: ReadonlySet<string> = new Set()
   private homes: ReadonlyMap<string, IndoorsView> = new Map()
+  /** The floor to open first, in the building the handler left open. */
+  private left: { building: Building; floor: number } | null = null
   private levels: Level[] = []
   private storey: Storey | null = null
   private made = ''
@@ -104,13 +106,29 @@ export class Indoors {
 
   /** Opens another floor of the same building. */
   choose(floor: number) {
+    this.left = null
     if (this.peek) this.look({ ...this.peek, floor })
+  }
+
+  /** Opens a building the way it was left, as soon as this handler is known to have someone there. */
+  reopen(id: string, floor: number) {
+    const building = BUILDINGS.find((b) => b.id === id)
+
+    if (building?.floors[floor]) this.left = { building, floor }
+  }
+
+  /** Opens the floor someone at home is on, if their building is open and this handler may look into their home. */
+  seek(id: string, home: string, floor: number) {
+    const open = this.peek?.building.floors.some((units) => units.some((u) => u.id === home))
+    const on = this.residents.get(id)?.floor ?? floor
+
+    if (open && this.watched.has(home) && this.peek!.floor !== on) this.choose(on)
   }
 
   /** Opens the building in the middle of the view once it's close enough, and shuts it on the way out. */
   watch({ x, z, far }: View) {
     const at = { x, z }
-    const most = this.peek ? SHUTS : OPENS
+    const most = this.peek || this.left ? SHUTS : OPENS
     const close = far > most ? [] : BUILDINGS.filter((b) => outside(b, at) < BESIDE).sort((a, b) => outside(a, at) - outside(b, at))
     const building = close[0]
     const now = this.peek?.building
@@ -228,8 +246,10 @@ export class Indoors {
 
   private canOpen = (building: Building) => building.floors.some((units) => units.some((u) => this.watched.has(u.id)))
 
-  /** The lowest floor with somewhere this handler may look into. */
+  /** The floor that was left open, or else the lowest one with somewhere this handler may look into. */
   private floorOf(building: Building) {
+    if (this.left?.building === building && this.canOpen(building)) return this.left.floor
+
     const floor = building.floors.findIndex((units) => units.some((u) => this.watched.has(u.id)))
 
     return floor < 0 ? null : floor
@@ -239,6 +259,7 @@ export class Indoors {
     const same = peek?.building === this.peek?.building
 
     if (!same) this.shut()
+    if (peek?.building !== this.left?.building) this.left = null
 
     this.peek = peek
     if (peek && peek.floor !== null) this.measure(peek.building)

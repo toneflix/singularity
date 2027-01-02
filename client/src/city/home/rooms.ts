@@ -1,5 +1,5 @@
 import { COLOURS, areaOf, furnitureOf, type IndoorsView, type Point, type ThingView } from '@singularity/shared'
-import { wallOf } from '../../wallpaper.ts'
+import { wallOf } from '../../components/property/wallpaper.ts'
 import type { Kit } from '../town/Kit.ts'
 import { bedclothes, furnish } from './furniture.ts'
 import { hasKitchen, kitchen, shelf } from './kitchen.ts'
